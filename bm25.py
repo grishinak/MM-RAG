@@ -23,13 +23,12 @@ def tokenize(text):
     return TOKEN_PATTERN.findall(normalized)
 
 
-def build_index(pages_path, index_path):
-    start = time.perf_counter()
+def create_index(rows):
     documents = {}
     page_frequencies = Counter()
     page_count = 0
     token_count = 0
-    for row in read_jsonl(pages_path):
+    for row in rows:
         doc_id = row["doc_id"]
         page_id = str(row["page_id"])
         document = documents.setdefault(doc_id, {})
@@ -44,17 +43,21 @@ def build_index(pages_path, index_path):
     if not page_count:
         raise ValueError("В корпусе нет страниц")
 
-    average_length = token_count / page_count
-    index = {
+    return {
         "k1": K1,
         "b": B,
-        "average_length": average_length,
+        "average_length": token_count / page_count,
         "idf": {
             term: math.log1p((page_count - frequency + 0.5) / (frequency + 0.5))
             for term, frequency in page_frequencies.items()
         },
         "documents": documents,
     }
+
+
+def build_index(pages_path, index_path):
+    start = time.perf_counter()
+    index = create_index(read_jsonl(pages_path))
     index_path = Path(index_path)
     index_path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=index_path.parent, prefix=".bm25-") as temporary_dir:
@@ -66,13 +69,13 @@ def build_index(pages_path, index_path):
 
     return {
         "device": "cpu",
-        "pages": page_count,
+        "pages": sum(map(len, index["documents"].values())),
         "index_bytes": index_path.stat().st_size,
         "seconds": time.perf_counter() - start,
         "peak_vram_mib": None,
         "k1": K1,
         "b": B,
-        "average_length": average_length,
+        "average_length": index["average_length"],
     }
 
 

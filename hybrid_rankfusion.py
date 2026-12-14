@@ -19,11 +19,16 @@ RRF_K = 60
 RUN_DIR = Path("runs/hybrid_rankfusion")
 
 
-def reciprocal_rank_fusion(rankings):
+def reciprocal_rank_fusion(rankings, k=RRF_K, weights=None):
+    rankings = tuple(rankings)
+    if weights is None:
+        weights = [1.0] * len(rankings)
+    if k < 0:
+        raise ValueError("Константа RRF должна быть неотрицательной")
     scores = defaultdict(float)
-    for ranking in rankings:
+    for ranking, weight in zip(rankings, weights, strict=True):
         for rank, page_id in enumerate(ranking, 1):
-            scores[page_id] += 1 / (RRF_K + rank)
+            scores[page_id] += weight / (k + rank)
     return sorted(scores, key=lambda page_id: (-scores[page_id], page_id))
 
 
