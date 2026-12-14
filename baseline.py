@@ -75,6 +75,15 @@ def build_index(encoder, pages, index, batch_size=4):
     }
 
 
+def rank_pages(docs, pages, vectors, doc_id, query, limit=None):
+    ids = np.flatnonzero(docs == doc_id)
+    if not len(ids):
+        raise ValueError(f"Документ отсутствует в индексе: {doc_id}")
+    scores = vectors[ids] @ query
+    best = ids[np.lexsort((pages[ids], -scores))[:limit]]
+    return pages[best].tolist()
+
+
 def predict(encoder, index, questions, output):
     with np.load(index) as f:
         docs, pages, vectors = f["docs"], f["pages"], f["vectors"]
@@ -82,12 +91,8 @@ def predict(encoder, index, questions, output):
     for q in read_jsonl(questions):
         start = time.perf_counter()
         query = encoder.encode([PREFIX + q["question"]])[0]
-        ids = np.flatnonzero(docs == q["doc_id"])
-        if not len(ids):
-            raise ValueError(f"Документ отсутствует в индексе: {q['doc_id']}")
-        scores = vectors[ids] @ query
-        best = ids[np.lexsort((pages[ids], -scores))[:5]]
-        predictions.append({"question_id": q["question_id"], "page_ids": pages[best].tolist()})
+        page_ids = rank_pages(docs, pages, vectors, q["doc_id"], query, limit=5)
+        predictions.append({"question_id": q["question_id"], "page_ids": page_ids})
         latencies.append(1000 * (time.perf_counter() - start))
     write_jsonl(output, predictions)
     return {

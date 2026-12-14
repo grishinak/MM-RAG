@@ -97,6 +97,11 @@ def score_pages(index, doc_id, question):
     return scores
 
 
+def rank_pages(index, doc_id, question, limit=None):
+    scores = score_pages(index, doc_id, question)
+    return sorted(scores, key=lambda page_id: (-scores[page_id], page_id))[:limit]
+
+
 def predict(index_path, questions_path, output_path):
     with Path(index_path).open(encoding="utf-8") as file:
         index = json.load(file)
@@ -104,8 +109,7 @@ def predict(index_path, questions_path, output_path):
     predictions, latencies = [], []
     for question in read_jsonl(questions_path):
         start = time.perf_counter()
-        scores = score_pages(index, question["doc_id"], question["question"])
-        page_ids = sorted(scores, key=lambda page_id: (-scores[page_id], page_id))[:5]
+        page_ids = rank_pages(index, question["doc_id"], question["question"], limit=5)
         predictions.append({"question_id": question["question_id"], "page_ids": page_ids})
         latencies.append(1000 * (time.perf_counter() - start))
     if not predictions:
