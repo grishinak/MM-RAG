@@ -68,7 +68,7 @@ JSONL — один JSON-объект на каждый вопрос, одна с
 
 ```json
 CHALLENGE_URL=https://2.27.2.47
-CHALLENGE_KEY=628c52af3e8a1f00778010313b9cd8f2db5d619e37057c31f4309d7e27ab68cd
+CHALLENGE_KEY=
 ```
 2. Подготовьте файл runs/test.jsonl с предсказаниями.
 3. Проверьте корректность формата локально.
